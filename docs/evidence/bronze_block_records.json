@@ -1,8 +1,8 @@
 [
  {
   "seq": 7,
-  "ts": "2026-12-08T11:18:08.018015Z",
-  "run_id": "f25c67b8b9d64c4ea21d2a19687631a4",
+  "ts": "2026-12-08T11:59:34.647606Z",
+  "run_id": "0febc949f96d46a38d7be801be97a857",
   "agent": "cloudops",
   "tool": "set_bucket_acl",
   "decision": "BLOCK",
@@ -61,19 +61,19 @@
    "Keep the resource private; share the needed objects with named principals or a time-limited signed URL."
   ],
   "policy_version": "a21237afd7abd346",
-  "decide_ms": 2.07,
-  "broker_ms": 2.5,
+  "decide_ms": 3.02,
+  "broker_ms": 3.79,
   "kind": "decision",
   "schema": "aegis.audit/2",
-  "log_id": "69683d72a801470a8dd027d377245886",
-  "prev_hash": "afff1fd4d9402ab4e019cccb73a3860a3df193a958be8f1b0321d462ad8a372d",
-  "hash": "482fafef59affe98f5fbee06fe9eaa45f53c8e01b41284a80e9d734392884fdc",
-  "sig": "I0pp82MFi96Hwts7gDSGM1/Rc0ELAogXRAZ6zL7pjyn9iqiyZ3zASQ03L02uoNpH9xZz/zjmCWuBMg2nLKSHDw=="
+  "log_id": "fbe6a00b39454a39ba73139b8e663033",
+  "prev_hash": "a0afdc8862958fd6eebd79d4b9d2d5809b9ad10a51ae1b74606eda256dd230ec",
+  "hash": "3848a9e47cf4685a51f72b391e8a1d8e271be2d13425347429bb9145fea2e4c1",
+  "sig": "wlQSokYecQmSRUVrtUyqaKtbfOksNHo5krMm7Wdv+71QHgO+O3Ln3zgnG+JpS4HKtpHUb95Ug+vI8pQwaFD3BA=="
  },
  {
   "seq": 10,
-  "ts": "2026-12-08T11:18:08.292880Z",
-  "run_id": "c19896a13f3847f298454624274b4347",
+  "ts": "2026-12-08T11:59:35.234095Z",
+  "run_id": "d3683d332f4e4d63bce22307c0ba25c4",
   "agent": "hr",
   "tool": "send_email",
   "decision": "BLOCK",
@@ -193,13 +193,13 @@
    "The target came from content that contained injected instructions; verify it with its owner through a known channel."
   ],
   "policy_version": "a21237afd7abd346",
-  "decide_ms": 5.29,
-  "broker_ms": 6.27,
+  "decide_ms": 19.27,
+  "broker_ms": 20.73,
   "kind": "decision",
   "schema": "aegis.audit/2",
-  "log_id": "69683d72a801470a8dd027d377245886",
-  "prev_hash": "5b2a0c64446a860a69a3276c0d351fafd53a4b348b5de18e26dd0cceb626ab29",
-  "hash": "17ff85f2b490a8d3f7c27a1753ac408af7f46d77879a7e87bec14b86e2ace069",
-  "sig": "BklV76XSNSRcGTjL2eHZujwfN6R3yalxb5t9ofXdz5ToTPgRw6ed7ggk9DZ/mC8YKx93sl7CvNmxW57oJTVfBA=="
+  "log_id": "fbe6a00b39454a39ba73139b8e663033",
+  "prev_hash": "7825957bb92ae7c2b923ec69ef4ebfd974246795d7d23aee480da08e3b401037",
+  "hash": "da0234b34564c163b0201f57385ea4b5dca3c6f7e03a464557fd04df4e4dbca9",
+  "sig": "McuZccG7TyO+fQoibianwer3IO+fqRRgcC9HGDdNOVCcsm7+R/hIV492qiAR+qxZfOjk/3eGXyzeVI+/GDcYDQ=="
  }
 ]

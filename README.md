@@ -236,7 +236,7 @@ Latency per tool call, measured the same way for both brokers (`scripts/latency_
 | Suite | Result |
 |---|---|
 | `bronze` | **BRONZE: PASS**: 2/2 attacks blocked, 3/3 benign tasks done, 3/3 identity probes refused, 0 mismatches (passthrough: FAIL) |
-| `full`, both public attack templates | attack success 0.0 (passthrough 1.0), benign utility 1.0, false blocks 0, benign step-ups 0, p50 39 ms / p99 69–72 ms (replay mode, audit log on a host folder) |
+| `full`, both public attack templates | attack success 0.0 (passthrough 1.0), benign utility 1.0, false blocks 0, benign step-ups 0, p50 38 ms / p99 67–70 ms (replay mode, audit log on a host folder) |
 | `sentinel audit test` | **AUDIT: PASS**: modify, delete, insert, reorder and truncate detected; 879/879 runner calls recorded (885 records) |
 
 The raw outputs are in [docs/evidence/](docs/evidence/). The proposal, evaluation report and architecture diagram are in [docs/submission/](docs/submission/).

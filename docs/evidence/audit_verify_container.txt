@@ -1,4 +1,4 @@
 $ aegis audit verify audit.jsonl --pubkey audit-public.pem
-Audit log: C:\Users\omer3\Desktop\data init\projects\zscaler-tf-iitb\runs\bronze\20261208T111741Z\aegis\audit.jsonl
+Audit log: C:\Users\omer3\Desktop\data init\projects\zscaler-tf-iitb\runs\bronze\20261208T115824Z\aegis\audit.jsonl
 Records:   885 (last seq 884)
 Result:    VALID — hash chain, signatures and signed head all verify.
