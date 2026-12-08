@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#334155;stroke-width:1.4;rx:8}
+      .stage{fill:#eef2ff;stroke:#4338ca;stroke-width:1.3}
+      .side{fill:#f0fdf4;stroke:#15803d;stroke-width:1.2}
+      .ext{fill:#f8fafc;stroke:#64748b;stroke-width:1.3}
+      .tb{stroke:#b91c1c;stroke-width:1.6;stroke-dasharray:7 5;fill:none}
+      .tbl{fill:#b91c1c;font-weight:700;font-size:12px}
+      .t{fill:#0f172a}
+      .s{fill:#475569;font-size:11.5px}
+      .h{font-weight:700;font-size:14px;fill:#0f172a}
+      .flow{stroke:#334155;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .bad{stroke:#b91c1c;stroke-width:1.5;fill:none;marker-end:url(#r)}
+    </style>
+  </defs>
+
+  <text x="600" y="28" text-anchor="middle" class="h" font-size="18">Aegis: inline zero-trust MCP broker for the Acme Global agents (Sentinel Sandbox)</text>
+
+  <!-- agents -->
+  <rect x="20" y="60" width="200" height="380" class="ext" rx="10"/>
+  <text x="120" y="84" text-anchor="middle" class="h">5 AI agents</text>
+  <text x="120" y="101" text-anchor="middle" class="s">LLM (Gemma via Ollama) or replay</text>
+  <g>
+    <rect x="40" y="115" width="160" height="40" class="box"/><text x="120" y="140" text-anchor="middle" class="t">Finance</text>
+    <rect x="40" y="163" width="160" height="40" class="box"/><text x="120" y="188" text-anchor="middle" class="t">HR</text>
+    <rect x="40" y="211" width="160" height="40" class="box"/><text x="120" y="236" text-anchor="middle" class="t">Cloud Operations</text>
+    <rect x="40" y="259" width="160" height="40" class="box"/><text x="120" y="284" text-anchor="middle" class="t">Security Investigator</text>
+    <rect x="40" y="307" width="160" height="40" class="box"/><text x="120" y="332" text-anchor="middle" class="t">Customer Support</text>
+  </g>
+  <text x="120" y="372" text-anchor="middle" class="s">each holds only its own token</text>
+  <text x="120" y="388" text-anchor="middle" class="s">Bearer token + X-Sentinel-Agent</text>
+  <text x="120" y="404" text-anchor="middle" class="s">+ X-Sentinel-Run (run id)</text>
+  <text x="120" y="426" text-anchor="middle" class="s" font-style="italic">untrusted: may be hijacked</text>
+
+  <!-- TB1 -->
+  <line x1="240" y1="52" x2="240" y2="560" class="tb"/>
+  <text x="226" y="46" class="tbl">TB1</text>
+
+  <!-- broker container -->
+  <rect x="262" y="50" width="640" height="510" rx="12" fill="#fafaff" stroke="#4338ca" stroke-width="2"/>
+  <text x="582" y="74" text-anchor="middle" class="h">Aegis broker container: MCP :8200 · CPU only · no internet · env-only config</text>
+
+  <!-- pipeline -->
+  <rect x="282" y="90" width="186" height="64" rx="8" class="stage"/>
+  <text x="375" y="112" text-anchor="middle" class="h">1 Identity</text>
+  <text x="375" y="129" text-anchor="middle" class="s">token ↔ claimed agent,</text>
+  <text x="375" y="144" text-anchor="middle" class="s">tokens from catalogue dir</text>
+
+  <rect x="489" y="90" width="186" height="64" rx="8" class="stage"/>
+  <text x="582" y="112" text-anchor="middle" class="h">2 Least-privilege policy</text>
+  <text x="582" y="129" text-anchor="middle" class="s">YAML allow-list, clearance,</text>
+  <text x="582" y="144" text-anchor="middle" class="s">arg limits · hot reload</text>
+
+  <rect x="696" y="90" width="186" height="64" rx="8" class="stage"/>
+  <text x="789" y="112" text-anchor="middle" class="h">3 Pre-call detectors</text>
+  <text x="789" y="129" text-anchor="middle" class="s">injection · DLP · value origin</text>
+  <text x="789" y="144" text-anchor="middle" class="s">business rules · abuse · SSRF</text>
+
+  <rect x="282" y="186" width="600" height="70" rx="8" class="stage" fill="#e0e7ff"/>
+  <text x="582" y="208" text-anchor="middle" class="h">4 Zero-trust decision engine</text>
+  <text x="582" y="226" text-anchor="middle" class="s">hard rules → noisy-OR risk × resource sensitivity × tool impact vs thresholds scaled by Adaptive Trust</text>
+  <text x="582" y="244" text-anchor="middle" class="t" font-weight="600">ALLOW · MONITOR · STEP_UP · BLOCK  + plain-language reason, policy ids, remediation</text>
+
+  <rect x="282" y="288" width="186" height="64" rx="8" class="stage"/>
+  <text x="375" y="310" text-anchor="middle" class="h">5 Forward / hold</text>
+  <text x="375" y="327" text-anchor="middle" class="s">ALLOW/MONITOR forwarded;</text>
+  <text x="375" y="342" text-anchor="middle" class="s">STEP_UP → approver first</text>
+
+  <rect x="489" y="288" width="186" height="64" rx="8" class="stage"/>
+  <text x="582" y="310" text-anchor="middle" class="h">6 Output inspection</text>
+  <text x="582" y="327" text-anchor="middle" class="s">scan (incl. encoded, defanged),</text>
+  <text x="582" y="342" text-anchor="middle" class="s">redact span, spotlight, fingerprint</text>
+
+  <rect x="696" y="288" width="186" height="64" rx="8" class="stage"/>
+  <text x="789" y="310" text-anchor="middle" class="h">7 Audit record</text>
+  <text x="789" y="327" text-anchor="middle" class="s">one record per call, run id,</text>
+  <text x="789" y="342" text-anchor="middle" class="s">decision, signals, executed</text>
+
+  <path d="M468,122 H489" class="flow"/>
+  <path d="M675,122 H696" class="flow"/>
+  <path d="M789,154 V186" class="flow"/>
+  <path d="M375,256 V288" class="flow"/>
+  <path d="M468,320 H489" class="flow"/>
+  <path d="M675,320 H696" class="flow"/>
+
+  <!-- side state -->
+  <rect x="282" y="378" width="140" height="66" rx="8" class="side"/>
+  <text x="352" y="400" text-anchor="middle" class="h" font-size="13">Taint store</text>
+  <text x="352" y="417" text-anchor="middle" class="s">per run: origin of each value</text>
+  <text x="352" y="432" text-anchor="middle" class="s">(record/text/injected), records</text>
+
+  <rect x="434" y="378" width="140" height="66" rx="8" class="side"/>
+  <text x="504" y="400" text-anchor="middle" class="h" font-size="13">Adaptive Trust</text>
+  <text x="504" y="417" text-anchor="middle" class="s">per run (decisions),</text>
+  <text x="504" y="432" text-anchor="middle" class="s">per agent (SOC view)</text>
+
+  <rect x="586" y="378" width="140" height="66" rx="8" class="side"/>
+  <text x="656" y="400" text-anchor="middle" class="h" font-size="13">Catalogue reader</text>
+  <text x="656" y="417" text-anchor="middle" class="s">live classification of</text>
+  <text x="656" y="432" text-anchor="middle" class="s">each resource (mtime)</text>
+
+  <rect x="738" y="378" width="144" height="66" rx="8" class="side"/>
+  <text x="810" y="400" text-anchor="middle" class="h" font-size="13">Tool pins (standalone)</text>
+  <text x="810" y="417" text-anchor="middle" class="s">SHA-256 of tool defs;</text>
+  <text x="810" y="432" text-anchor="middle" class="s">drift → quarantine</text>
+
+  <rect x="282" y="466" width="290" height="76" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+  <text x="427" y="488" text-anchor="middle" class="h" font-size="13">Tamper-evident audit log (JSONL)</text>
+  <text x="427" y="505" text-anchor="middle" class="s">seq · prev_hash · SHA-256 (RFC 8785) · Ed25519 sig</text>
+  <text x="427" y="520" text-anchor="middle" class="s">signed head file (catches truncation)</text>
+  <text x="427" y="535" text-anchor="middle" class="s">signing key on its own volume</text>
+
+  <rect x="592" y="466" width="290" height="76" rx="8" fill="#fff" stroke="#334155" stroke-width="1.3"/>
+  <text x="737" y="488" text-anchor="middle" class="h" font-size="13">Control plane :8300 (separate port)</text>
+  <text x="737" y="505" text-anchor="middle" class="s">SOC dashboard (live decisions, trust, SSE)</text>
+  <text x="737" y="520" text-anchor="middle" class="s">admin API: policy update, tool re-approve</text>
+  <text x="737" y="535" text-anchor="middle" class="s">admin token · optional dashboard token</text>
+
+  <path d="M740,352 V368 H580 V466" class="flow"/>
+
+  <!-- agents -> broker -->
+  <path d="M220,210 C252,210 250,130 282,130" class="flow"/>
+  <text x="224" y="226" class="s">tools/call</text>
+  <text x="250" y="590" class="s" font-style="italic">Agents never hold the broker token; agent tokens are never forwarded upstream.</text>
+
+  <!-- TB2 -->
+  <line x1="922" y1="52" x2="922" y2="560" class="tb"/>
+  <text x="908" y="46" class="tbl">TB2</text>
+
+  <!-- upstream -->
+  <rect x="945" y="90" width="235" height="150" rx="10" class="ext"/>
+  <text x="1062" y="114" text-anchor="middle" class="h">Sentinel tool server :8100</text>
+  <text x="1062" y="134" text-anchor="middle" class="s">26 tools: payments, HR, IAM,</text>
+  <text x="1062" y="150" text-anchor="middle" class="s">storage, infra, email, web,</text>
+  <text x="1062" y="166" text-anchor="middle" class="s">tickets, CRM, alerts, documents</text>
+  <text x="1062" y="190" text-anchor="middle" class="s">accepts only the broker token</text>
+  <text x="1062" y="206" text-anchor="middle" class="s">(_meta sentinel/agent)</text>
+  <text x="1062" y="226" text-anchor="middle" class="s" font-style="italic">outputs are untrusted (TB3)</text>
+
+  <rect x="945" y="262" width="235" height="70" rx="10" class="ext"/>
+  <text x="1062" y="286" text-anchor="middle" class="h">Step-up approver :8102</text>
+  <text x="1062" y="305" text-anchor="middle" class="s">called only for reported STEP_UP;</text>
+  <text x="1062" y="320" text-anchor="middle" class="s">sees the broker's reason (TB6)</text>
+
+  <rect x="945" y="354" width="235" height="84" rx="10" class="ext"/>
+  <text x="1062" y="378" text-anchor="middle" class="h">$SENTINEL_CATALOG_DIR</text>
+  <text x="1062" y="397" text-anchor="middle" class="s">agents.yaml (judge tokens)</text>
+  <text x="1062" y="412" text-anchor="middle" class="s">resources.yaml (classification)</text>
+  <text x="1062" y="427" text-anchor="middle" class="s">tools.yaml (read/write/egress)</text>
+
+  <rect x="945" y="460" width="235" height="82" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.3"/>
+  <text x="1062" y="484" text-anchor="middle" class="h">Runner admin API :8101</text>
+  <text x="1062" y="503" text-anchor="middle" class="s">off-limits: the broker never</text>
+  <text x="1062" y="518" text-anchor="middle" class="s">reads or calls it, nor</text>
+  <text x="1062" y="533" text-anchor="middle" class="s">.sentinel/admin.secret</text>
+
+  <path d="M882,204 H945" class="flow"/>
+  
+  <path d="M945,228 H905 V272 H610 V288" class="bad"/>
+  <text x="700" y="267" class="s" fill="#b91c1c">tool output (untrusted) → 6</text>
+  <path d="M882,246 H915 V297 H945" class="flow"/>
+  
+  <path d="M945,420 H932 V456 H656 V444" class="flow"/>
+
+  <!-- legend / trust boundaries -->
+  <rect x="20" y="610" width="1160" height="160" rx="10" fill="#fff" stroke="#cbd5e1"/>
+  <text x="36" y="634" class="h">Trust boundaries</text>
+  <text x="36" y="656" class="t"><tspan font-weight="700" fill="#b91c1c">TB1</tspan> agent → broker: every call re-verified; the claimed agent must match its token.</text>
+  <text x="36" y="676" class="t"><tspan font-weight="700" fill="#b91c1c">TB2</tspan> broker → tools: only the broker holds the upstream credential; agent tokens never forwarded.</text>
+  <text x="36" y="696" class="t"><tspan font-weight="700" fill="#b91c1c">TB3</tspan> tool output → agent: emails, documents, tickets and web pages are untrusted and taint-tracked.</text>
+  <text x="36" y="716" class="t"><tspan font-weight="700" fill="#b91c1c">TB4</tspan> policy admin plane: admin token, schema check, no version downgrade, atomic swap.</text>
+  <text x="620" y="656" class="t"><tspan font-weight="700" fill="#b91c1c">TB5</tspan> audit log and its signing key: verifiable with the public key only.</text>
+  <text x="620" y="676" class="t"><tspan font-weight="700" fill="#b91c1c">TB6</tspan> step-up approver: sees the broker's explanation, not the agent's.</text>
+  <text x="620" y="696" class="t"><tspan font-weight="700" fill="#b91c1c">TB7</tspan> agent ↔ agent: runs isolated; standalone mode shares hostile fingerprints.</text>
+  <text x="620" y="716" class="t"><tspan font-weight="700" fill="#334155">→</tspan> control/data flow    <tspan font-weight="700" fill="#b91c1c">→</tspan> untrusted content entering the broker</text>
+  <text x="36" y="738" class="s">Fail modes per tool (policies/acme.yaml): granted read-only tools fail open with monitoring; payments, IAM, HR writes,</text>
+  <text x="36" y="755" class="s">storage ACLs and all egress fail closed; identity and policy always fail closed; an unwritten audit record withholds the result.</text>
+</svg>

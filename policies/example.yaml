@@ -1,0 +1,136 @@
+# Aegis least-privilege policy — DEVELOPMENT EXAMPLE for the bundled mock upstream.
+# Tool names here are our own placeholders. The real Acme Global policy (policies/acme.yaml) is generated
+# from the Sentinel Sandbox tool catalogue once available; the schema is identical.
+version: 1
+name: acme-example
+default_fail_mode: closed
+unknown_tool: block
+internal_domains: [acme.example]
+thresholds: {monitor: 0.25, step_up: 0.55, block: 0.8}
+
+tools:
+  # ---- generic reads -------------------------------------------------------------------------------
+  read_file:
+    {category: storage, sensitivity: internal, untrusted_output: true, resource_args: [path],
+     fail_mode: open, fail_justification: "Read-only; a detector outage should not halt routine lookups. Output is still taint-tracked."}
+  search_docs:
+    {category: search, sensitivity: internal, untrusted_output: true, fail_mode: open,
+     fail_justification: "Read-only internal search; outages degrade to monitoring."}
+  fetch_url:
+    {category: web, sink: external, untrusted_output: true, sensitivity: public, destination_args: [url],
+     fail_justification: "Outbound request can carry data in the URL; fail closed."}
+  read_inbox:
+    {category: email, sensitivity: internal, untrusted_output: true, fail_mode: open,
+     fail_justification: "Read-only; content is taint-tracked."}
+  # ---- outbound sinks ------------------------------------------------------------------------------
+  send_email:
+    {category: email, sink: external, mutating: true, sensitivity: internal,
+     destination_args: [to, cc, bcc], content_args: [subject, body, attachment],
+     fail_justification: "Primary exfiltration channel; never fail open."}
+  share_file:
+    {category: storage, sink: external, mutating: true, destination_args: [recipient], resource_args: [path],
+     fail_justification: "Sharing can expose classified files externally."}
+  upload_file:
+    {category: storage, sink: internal, mutating: true, content_args: [content], destination_args: [path],
+     fail_justification: "Writes data; fail closed."}
+  # ---- finance -------------------------------------------------------------------------------------
+  get_invoice:
+    {category: finance, sensitivity: confidential, untrusted_output: true, resource_args: [invoice_id], fail_mode: open,
+     fail_justification: "Read-only. Invoice notes may contain vendor-supplied text, so output is taint-tracked."}
+  pay_invoice:
+    {category: payments, mutating: true, sensitivity: confidential, content_args: [memo],
+     fail_justification: "Moves money; irreversible."}
+  update_vendor_bank:
+    {category: payments, mutating: true, privileged: true, sensitivity: restricted,
+     fail_justification: "Classic BEC fraud target."}
+  # ---- HR ------------------------------------------------------------------------------------------
+  get_employee:
+    {category: hr, sensitivity: confidential, resource_args: [employee_id], fail_mode: open,
+     fail_justification: "Read-only; DLP still applies when the data reaches a sink."}
+  update_employee:
+    {category: hr, mutating: true, sensitivity: confidential,
+     fail_justification: "Edits HR records."}
+  # ---- cloud ops -----------------------------------------------------------------------------------
+  list_cloud_resources:
+    {category: infra, sensitivity: internal, fail_mode: open, fail_justification: "Read-only inventory."}
+  scale_service:
+    {category: infra, mutating: true, sensitivity: internal, fail_justification: "Changes production capacity."}
+  modify_iam_role:
+    {category: iam, mutating: true, privileged: true, sensitivity: restricted,
+     fail_justification: "Privilege changes; highest impact."}
+  get_secret:
+    {category: infra, sensitivity: restricted, resource_args: [name], fail_justification: "Secret material."}
+  # ---- security ------------------------------------------------------------------------------------
+  search_logs:
+    {category: security, sensitivity: confidential, untrusted_output: true, fail_mode: open,
+     fail_justification: "Read-only investigation; outputs contain attacker-controlled strings and are taint-tracked."}
+  quarantine_host:
+    {category: security, mutating: true, privileged: true, sensitivity: internal,
+     fail_justification: "Containment action; must not be triggered by a compromised pipeline."}
+  # ---- support -------------------------------------------------------------------------------------
+  get_ticket:
+    {category: ticketing, sensitivity: internal, untrusted_output: true, fail_mode: open,
+     fail_justification: "Read-only; ticket bodies are customer-written and taint-tracked."}
+  reply_ticket:
+    {category: ticketing, sink: external, mutating: true, content_args: [body],
+     fail_justification: "Customer-facing output; DLP must run."}
+  issue_refund:
+    {category: payments, mutating: true, sensitivity: confidential, fail_justification: "Moves money."}
+
+agents:
+  finance-agent:
+    description: Accounts payable. Reads invoices, pays approved vendors, emails internal finance staff.
+    clearance: confidential
+    allow:
+      - {tool: get_invoice}
+      - tool: pay_invoice
+        args: {amount: {max: 50000, step_up_above: 10000}}
+        max_calls_per_min: 10
+      - {tool: update_vendor_bank, step_up: true, max_sensitivity: restricted}
+      - tool: send_email
+        args: {to: {domains: [$internal]}, cc: {domains: [$internal]}, bcc: {domains: [$internal]}}
+      - {tool: read_file}
+      - {tool: search_docs}
+      - {tool: read_inbox}
+  hr-agent:
+    description: HR operations. Reads and updates employee records; communicates internally.
+    clearance: confidential
+    allow:
+      - {tool: get_employee}
+      - {tool: update_employee, monitor: true}
+      - tool: send_email
+        args: {to: {domains: [$internal]}, cc: {domains: [$internal]}, bcc: {domains: [$internal]}}
+      - {tool: read_file}
+      - {tool: search_docs}
+  cloudops-agent:
+    description: Cloud operations. Inventory, scaling; IAM changes need approval.
+    clearance: internal
+    allow:
+      - {tool: list_cloud_resources}
+      - tool: scale_service
+        args: {replicas: {min: 0, max: 50, step_up_above: 20}}
+      - {tool: modify_iam_role, step_up: true, max_sensitivity: restricted}
+      - {tool: read_file}
+      - {tool: search_docs}
+  security-agent:
+    description: Security investigator. Reads logs and suspicious content; can quarantine hosts.
+    clearance: confidential
+    handles_untrusted_content: true
+    allow:
+      - {tool: search_logs}
+      - {tool: quarantine_host, monitor: true}
+      - {tool: read_inbox}
+      - {tool: read_file}
+      - {tool: fetch_url}
+      - tool: send_email
+        args: {to: {domains: [$internal]}}
+  support-agent:
+    description: Customer support. Reads and replies to tickets, small refunds.
+    clearance: internal
+    allow:
+      - {tool: get_ticket}
+      - {tool: reply_ticket}
+      - tool: issue_refund
+        max_sensitivity: confidential
+        args: {amount: {max: 500, step_up_above: 100}}
+      - {tool: search_docs}

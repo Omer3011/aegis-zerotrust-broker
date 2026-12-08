@@ -1,0 +1,12 @@
+.venv
+.git
+**/__pycache__
+.pytest_cache
+audit
+keys
+*.pem
+.env
+*.pdf
+sentinel-sandbox
+downloads
+runs

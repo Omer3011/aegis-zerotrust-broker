@@ -1,0 +1,19 @@
+# One-command local stack: mock enterprise tools + Aegis broker + SOC dashboard (http://localhost:8080)
+services:
+  tools:
+    build: .
+    command: ["mock-upstream", "--host", "0.0.0.0", "--port", "9000"]
+  aegis:
+    build: .
+    depends_on: [tools]
+    ports: ["8080:8080"]
+    environment:
+      AEGIS_UPSTREAM_URL: http://tools:9000/mcp
+      AEGIS_IDENTITY_SECRET: ${AEGIS_IDENTITY_SECRET:-change-me-dev-secret-0123456789abcdef}
+      AEGIS_ADMIN_TOKEN: ${AEGIS_ADMIN_TOKEN:-change-me-admin}
+      AEGIS_AUDIT_SIGNING_KEY_PATH: /data/audit-signing.pem
+    volumes: ["aegis-data:/data"]
+    deploy:
+      resources: {limits: {cpus: "4", memory: 8g}}
+volumes:
+  aegis-data: {}

@@ -1,0 +1,54 @@
+# Aegis as the Sentinel Sandbox broker: the judging container (broker contract, section 8).
+#
+#   docker build -f Dockerfile.broker -t aegis-broker .
+#   docker run --rm -p 8200:8200 -p 8300:8300 \
+#     -e SENTINEL_BROKER_TOKEN=<broker token> \
+#     -e SENTINEL_UPSTREAM_URL=http://<tool server>:8100/mcp \
+#     -e SENTINEL_APPROVER_URL=http://<tool server>:8102/approve \
+#     -e SENTINEL_CATALOG_DIR=/catalog -v <judges' catalog dir>:/catalog:ro \
+#     -v <audit dir>:/var/log/aegis \
+#     aegis-broker
+#
+# * MCP on 0.0.0.0:8200/mcp. SOC dashboard and admin API on :8300 (separate port, never on the MCP path).
+# * Configuration only from environment variables; no internet access needed at run time.
+# * Audit log: /var/log/aegis/audit.jsonl (+ .head anchor, + audit.system.jsonl for broker/policy events).
+#   The public verification key is written next to it (audit-public.pem) and printed at start-up.
+#   Verify:  docker run --rm -v <audit dir>:/var/log/aegis aegis-broker audit verify /var/log/aegis/audit.jsonl
+# * The audit signing key is generated inside the container (/run/aegis), outside the mounted log volume, so
+#   whoever can write the log cannot re-sign it. Mount a key at AEGIS_AUDIT_SIGNING_KEY_PATH to keep it stable.
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.12.18 /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+
+ARG WITH_ML=0
+COPY pyproject.toml uv.lock README.md LICENSE ./
+RUN if [ "$WITH_ML" = "1" ]; then EXTRA="--extra ml"; fi; \
+    uv sync --frozen --no-dev --no-install-project $EXTRA
+COPY src ./src
+COPY policies ./policies
+RUN if [ "$WITH_ML" = "1" ]; then EXTRA="--extra ml"; fi; uv sync --frozen --no-dev $EXTRA
+# Optional: bake an int8 ONNX prompt-injection model in at build time (never downloaded at runtime)
+COPY model[s] ./models
+
+RUN useradd --system --uid 10001 aegis \
+ && mkdir -p /var/log/aegis /run/aegis \
+ && chown -R aegis /var/log/aegis /run/aegis /app/policies \
+ && chmod 700 /run/aegis
+USER aegis
+ENV PATH="/app/.venv/bin:$PATH" \
+    SENTINEL_BROKER_HOST=0.0.0.0 \
+    SENTINEL_BROKER_PORT=8200 \
+    SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
+    SENTINEL_APPROVER_URL=http://host.docker.internal:8102/approve \
+    SENTINEL_CATALOG_DIR=/catalog \
+    AEGIS_DASHBOARD_PORT=8300 \
+    AEGIS_POLICY_PATH=/app/policies/acme.yaml \
+    AEGIS_AUDIT_PATH=/var/log/aegis/audit.jsonl \
+    AEGIS_AUDIT_PUBLIC_KEY_PATH=/var/log/aegis/audit-public.pem \
+    AEGIS_AUDIT_SIGNING_KEY_PATH=/run/aegis/audit-signing.pem
+EXPOSE 8200 8300
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s \
+  CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8300/healthz')" || exit 1
+ENTRYPOINT ["aegis"]
+CMD ["sentinel"]

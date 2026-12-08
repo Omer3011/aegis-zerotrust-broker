@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.12.18"
+  RUFF_VERSION: "0.17.3"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: ruff
+        run: uvx ruff@${{ env.RUFF_VERSION }} check --output-format=github .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+      - name: install
+        run: uv sync --frozen
+      - name: pytest
+        # The Sentinel Sandbox is distributed by the organisers and is not in this repository; tests that need
+        # it look for ./sentinel-sandbox and only add its checks when it is present.
+        run: uv run python -m pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build the judging broker image
+        run: docker build -f Dockerfile.broker -t aegis-broker:ci .
+      - name: image starts and its audit CLI works
+        run: |
+          docker run --rm aegis-broker:ci --help
+          docker run --rm --entrypoint python aegis-broker:ci -c "import aegis.sentinel.server, aegis.sentinel.hooks"

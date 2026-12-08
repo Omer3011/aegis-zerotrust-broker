@@ -1,0 +1,29 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+# runtime state & secrets
+/audit/
+keys/
+*.pem
+.env
+models/
+
+# Contest sandbox (downloaded, not ours)
+sentinel-sandbox/
+downloads/
+
+# Contest documents (not ours to redistribute)
+*.pdf
+
+# Our own submission documents (the contest PDFs above stay out of the repo)
+!docs/submission/*.pdf
+# Local-only sources for the submission PDFs and the video script
+docs/submission/*.html
+docs/submission/*.css
+docs/submission/*.png
+docs/submission/video_script.md
+/runs/

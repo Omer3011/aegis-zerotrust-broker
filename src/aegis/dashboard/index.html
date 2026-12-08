@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aegis SOC</title>
+<!-- One self-contained file: no CDN, no fonts, no network beyond this server (the judging container is offline). -->
+<style>
+:root{--bg:#0b0f14;--panel:#121820;--panel2:#18202a;--line:#27313d;--text:#e6edf3;--muted:#8b98a5;
+--allow:#3fb950;--monitor:#d29922;--stepup:#58a6ff;--block:#f85149;--accent:#a371f7;--sys:#8b98a5}
+:root[data-theme="light"]{--bg:#f5f7fa;--panel:#fff;--panel2:#f0f3f6;--line:#d5dbe1;--text:#1b2128;--muted:#5d6874;
+--allow:#1a7f37;--monitor:#9a6700;--stepup:#0969da;--block:#cf222e;--accent:#8250df;--sys:#5d6874}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;
+  position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.01em}
+.logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--stepup));display:inline-block}
+.pill{padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--allow);border-color:var(--allow)}.pill.bad{color:var(--block);border-color:var(--block)}
+nav{display:flex;gap:4px;padding:8px 18px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;color:var(--muted);background:none;font-weight:550}
+nav button.on{color:var(--text);border-bottom-color:var(--accent)}
+main{padding:14px 18px 40px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:2fr 1fr}
+@media(max-width:1000px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:12px;margin:0 0 10px;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.05em}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(4,1fr)}}@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}.kpi .l{color:var(--muted);font-size:12px}
+.kpi svg{display:block;width:100%;height:28px;margin-top:6px}
+.ALLOW{color:var(--allow)}.MONITOR{color:var(--monitor)}.STEP_UP{color:var(--stepup)}.BLOCK{color:var(--block)}.SYS{color:var(--sys)}
+.muted{color:var(--muted)}.small{font-size:12px}code,.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
+button,select,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--accent)}input[type=search]{min-width:220px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:550;font-size:12px;position:sticky;top:0;background:var(--panel)}
+tr.row{cursor:pointer}tr.row:hover,tr.row.sel{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+tr.row td:first-child{border-left:3px solid transparent}
+tr.d-ALLOW td:first-child{border-left-color:var(--allow)}tr.d-MONITOR td:first-child{border-left-color:var(--monitor)}
+tr.d-STEP_UP td:first-child{border-left-color:var(--stepup)}tr.d-BLOCK td:first-child{border-left-color:var(--block)}
+tr.d-SYS td:first-child{border-left-color:var(--sys)}
+.o{font-weight:650;font-size:12px;white-space:nowrap}
+.feed{max-height:68vh;overflow:auto}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.hbar{display:grid;grid-template-columns:minmax(120px,38%) 1fr 44px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.hbar .t{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}.hbar .t>i{display:block;height:100%;background:var(--accent)}
+.hbar .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.agent{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2)}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel)}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#drawer{position:fixed;top:0;right:0;width:min(720px,100%);height:100%;background:var(--panel);border-left:1px solid var(--line);
+  transform:translateX(100%);transition:transform .18s ease;z-index:20;overflow:auto;padding:18px;box-shadow:-12px 0 30px rgba(0,0,0,.25)}
+#drawer.on{transform:none}
+.cardE2{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.cardE2 dt{color:var(--muted)}.cardE2 dd{margin:0}
+.sig{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:8px 0;background:var(--panel2)}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin:2px 4px 0 0;color:var(--muted)}
+.hard{color:var(--block);font-weight:650;font-size:11px}
+a{color:var(--stepup)}
+.banner{display:none;background:var(--block);color:#fff;padding:10px 18px;font-weight:650}
+.banner.on{display:block}
+svg text{fill:var(--text);font:11px system-ui,sans-serif}svg .mutedt{fill:var(--muted)}
+.flow{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="tamper" class="banner" role="alert">⛔ AUDIT LOG TAMPERED: the hash chain or signatures no longer verify. See Integrity.</div>
+<header>
+  <span class="logo" aria-hidden="true"></span><h1>Aegis · Zero-Trust MCP Broker</h1>
+  <span id="conn" class="pill">connecting…</span><span id="pol" class="pill">policy –</span>
+  <span id="chain" class="pill">audit: not checked</span>
+  <span style="flex:1"></span>
+  <span class="small muted"><span class="kbd">j</span>/<span class="kbd">k</span> move · <span class="kbd">Enter</span> open · <span class="kbd">Esc</span> close</span>
+  <button id="theme" title="Toggle light / dark">◐ Theme</button>
+</header>
+<nav id="tabs">
+  <button data-v="overview" class="on">Overview</button><button data-v="agents">Agents &amp; trust</button>
+  <button data-v="feed">Live feed</button><button data-v="flow">Runs &amp; data flow</button>
+  <button data-v="integrity">Integrity</button><button data-v="policy">Policy</button>
+</nav>
+<main>
+<!-- ============================== OVERVIEW -->
+<section id="v-overview" class="view on">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid g3">
+    <div class="card"><h2>Decision mix over time</h2><div id="mix"></div>
+      <div class="legend"><span><b style="background:var(--allow)"></b>✓ Allow</span><span><b style="background:var(--monitor)"></b>◉ Monitor</span>
+      <span><b style="background:var(--stepup)"></b>⚠ Step-up</span><span><b style="background:var(--block)"></b>⛔ Block</span></div></div>
+    <div class="card"><h2>Top rules behind blocks and step-ups</h2><div id="toprules" class="muted">No decisions yet.</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h2>Most-blocked tools</h2><div id="toptools" class="muted">No blocks yet.</div></div>
+    <div class="card"><h2>Signals by family</h2><div id="families" class="muted">No signals yet.</div></div>
+  </div>
+</section>
+<!-- ============================== AGENTS -->
+<section id="v-agents" class="view">
+  <div class="card" style="margin-bottom:12px"><h2>Adaptive trust</h2>
+    <div class="small muted">Each agent's trust falls with blocks and risky calls and recovers slowly with clean ones. Lower trust
+      lowers the risk thresholds for that agent; below the quarantine line every write needs a human. Lines on each gauge:
+      <b class="BLOCK">quarantine</b>, <b class="muted">starting trust</b>.</div></div>
+  <div id="agentsbox" class="agents"><div class="empty">No agent activity yet.</div></div>
+</section>
+<!-- ============================== FEED -->
+<section id="v-feed" class="view">
+  <div class="card">
+    <div class="filters">
+      <select id="f-agent" aria-label="Agent"><option value="">All agents</option></select>
+      <select id="f-dec" aria-label="Decision"><option value="">All decisions</option><option>ALLOW</option><option>MONITOR</option><option>STEP_UP</option><option>BLOCK</option></select>
+      <select id="f-class" aria-label="Classification"><option value="">All classes</option></select>
+      <select id="f-run" aria-label="Run"><option value="">All runs</option></select>
+      <input id="f-q" type="search" placeholder="Search tool, reason, rule id…" aria-label="Search">
+      <label class="small"><input type="checkbox" id="f-sys"> system events</label>
+      <button id="pause">⏸ Pause</button><span id="fcount" class="small muted"></span>
+    </div>
+    <div class="feed"><table><thead><tr><th>Time</th><th>Agent</th><th>Tool</th><th>Decision</th><th>Risk</th><th>Trust</th><th>Why</th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  </div>
+</section>
+<!-- ============================== FLOW -->
+<section id="v-flow" class="view">
+  <div class="card">
+    <div class="filters"><select id="runsel" aria-label="Run"></select>
+      <span class="small muted">One lane per agent, calls in order. Arrows run from the call whose output supplied a value
+        (untrusted text, an injected instruction, sensitive data) to the call that tried to use it, labelled with the rule.</span></div>
+    <div id="flowbox" class="flow"><div class="empty">No runs yet.</div></div>
+    <div id="flowlist" style="margin-top:10px"></div>
+  </div>
+</section>
+<!-- ============================== INTEGRITY -->
+<section id="v-integrity" class="view">
+  <div class="grid g2">
+    <div class="card"><h2>Audit chain</h2><div id="integ" class="muted">Checking…</div>
+      <p class="small muted">Re-verified every 5 seconds: SHA-256 hash chain, an Ed25519 signature on every record, and a signed head
+        anchor that catches truncation. Offline: <code>aegis audit verify LOG --pubkey audit-public.pem</code>.</p>
+      <button id="verify">Verify now</button></div>
+    <div class="card"><h2>Export</h2>
+      <p class="small muted">The records this page has loaded, as NDJSON: raw signed records, or mapped to ECS for a SIEM.
+        For the whole log use <code>aegis audit export</code>.</p>
+      <button id="exp-raw">⤓ Raw NDJSON</button> <button id="exp-ecs">⤓ ECS NDJSON</button></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h2>Integrity and security events</h2><div id="secev" class="muted">None.</div></div>
+</section>
+<!-- ============================== POLICY -->
+<section id="v-policy" class="view">
+  <div class="grid g2">
+    <div class="card"><h2>Current policy</h2><div id="polcur" class="muted">–</div></div>
+    <div class="card"><h2>Rejected edits and denied admin calls</h2><div id="polrej" class="muted">None.</div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h2>Reload history</h2><div id="polhist" class="muted">No reloads since start.</div></div>
+</section>
+</main>
+<aside id="drawer" aria-label="Decision detail"><div id="dbody"></div></aside>
+<script>
+"use strict";
+const RULES_URL="https://github.com/Omer3011/aegis-zerotrust-broker/blob/main/docs/rules.md";
+const OUT={ALLOW:"ALLOW",MONITOR:"MONITOR",ALLOW_WITH_MONITORING:"MONITOR",STEP_UP:"STEP_UP",BLOCK:"BLOCK"};
+const ICON={ALLOW:"✓",MONITOR:"◉",STEP_UP:"⚠",BLOCK:"⛔",SYS:"•"}, LABEL={ALLOW:"ALLOW",MONITOR:"MONITOR",STEP_UP:"STEP-UP",BLOCK:"BLOCK",SYS:"SYSTEM"};
+const COLOR=k=>`var(--${{ALLOW:"allow",MONITOR:"monitor",STEP_UP:"stepup",BLOCK:"block"}[k]||"sys"})`;
+const SECURITY=new Set(["tool_integrity","policy_rejected","admin_denied","identity_denied"]);
+const TRUST_Q=0.3, TRUST_INIT=0.8;
+const recs=[], sys=[], bySeq=new Map(), agents={}, runs=new Map();
+let paused=false, pending=[], verified=null, policyVersion="–", status=null, view="overview", dirty=true;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L=a=>Array.isArray(a)?a:[];
+const pct=v=>v==null||isNaN(+v)?"–":Math.round(+v*100);
+const dec=r=>OUT[r.decision]||"BLOCK";
+const t=r=>Date.parse(r.ts)||0;
+const isIdentity=r=>r.agent==="unverified"||L(r.policy_ids).some(p=>String(p).startsWith("identity."));
+const ruleLink=id=>`<a href="${RULES_URL}#:~:text=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(id)}</a>`;
+// ------------------------------------------------------------------ ingest
+function onRec(r){
+  if(r.kind&&r.kind!=="decision"){sys.push(r);onSys(r);if(!paused)feedAdd(r,true);return;}
+  if(!r.tool) return;
+  recs.push(r); bySeq.set(r.seq,r);
+  const a=r.agent||"?";
+  const A=agents[a]||(agents[a]={n:0,d:{ALLOW:0,MONITOR:0,STEP_UP:0,BLOCK:0},trust:[],moves:[]});
+  A.n++; A.d[dec(r)]++;
+  if(r.trust_score!=null&&a!=="unverified"){A.trust.push([t(r),+r.trust_score]);
+    if(r.trust_before!=null&&Math.abs(r.trust_score-r.trust_before)>=0.01) A.moves.push(r);}
+  if(r.run_id){const R=runs.get(r.run_id)||{id:r.run_id,calls:[],block:0,first:t(r)};R.calls.push(r);if(dec(r)==="BLOCK")R.block++;
+    if(!runs.has(r.run_id)){runs.set(r.run_id,R);addOption("f-run",r.run_id);}}
+  addOption("f-agent",a); if(r.classification) addOption("f-class",r.classification);
+  if(paused) pending.push(r); else feedAdd(r,false);
+  dirty=true;
+}
+function onSys(r){
+  if(r.kind==="broker_start"||r.kind==="sentinel_start") policyVersion=r.policy_version||policyVersion;
+  if(r.kind==="policy_change") policyVersion=r.to||policyVersion;
+  $("pol").textContent="policy "+policyVersion; dirty=true;
+}
+const optSeen={};
+function addOption(id,v){const s=(optSeen[id]||(optSeen[id]=new Set()));if(s.has(v))return;s.add(v);const o=document.createElement("option");o.value=o.textContent=v;$(id).append(o);}
+// ------------------------------------------------------------------ overview
+function buckets(n=32){
+  if(!recs.length) return null;
+  const t0=t(recs[0]), t1=Math.max(t(recs[recs.length-1]),t0+1), w=(t1-t0)/n;
+  const B=Array.from({length:n},()=>({ALLOW:0,MONITOR:0,STEP_UP:0,BLOCK:0,san:0,id:0,blk:0}));
+  for(const r of recs){const b=B[Math.max(0,Math.min(n-1,Math.floor((t(r)-t0)/w)))];b[dec(r)]++;
+    if(L(r.output_signals).some(s=>s.id==="out.sanitized"))b.san++; if(isIdentity(r))b.id++; if(dec(r)==="BLOCK"&&!r.executed)b.blk++;}
+  return {B,t0,t1};
+}
+function spark(vals,color){
+  const m=Math.max(1,...vals), w=100/Math.max(1,vals.length-1);
+  const pts=vals.map((v,i)=>`${(i*w).toFixed(2)},${(26-v/m*24).toFixed(2)}`).join(" ");
+  return `<svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`;
+}
+function bars(o,link){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10);if(!e.length)return null;const m=e[0][1];
+  return e.map(([k,v])=>`<div class="hbar"><span class="mono" title="${esc(k)}">${link?ruleLink(k):esc(k)}</span><span class="t"><i style="width:${v/m*100}%"></i></span><span class="n">${v}</span></div>`).join("");}
+function renderOverview(){
+  const bk=buckets(), B=bk?bk.B:[], col=f=>B.map(f), n=k=>recs.filter(r=>dec(r)===k).length;
+  const su=recs.filter(r=>dec(r)==="STEP_UP"), appr=su.filter(r=>r.approved===true).length, den=su.filter(r=>r.approved===false).length;
+  const kp=[
+    ["Tool calls",recs.length,"",col(b=>b.ALLOW+b.MONITOR+b.STEP_UP+b.BLOCK),"var(--accent)"],
+    ["Blocked before execution",recs.filter(r=>dec(r)==="BLOCK"&&!r.executed).length,"BLOCK",col(b=>b.blk),COLOR("BLOCK")],
+    ["Step-ups",su.length,"STEP_UP",col(b=>b.STEP_UP),COLOR("STEP_UP"),su.length?`${appr} approved · ${den} denied`:""],
+    ["Monitored",n("MONITOR"),"MONITOR",col(b=>b.MONITOR),COLOR("MONITOR")],
+    ["Outputs sanitised",recs.filter(r=>L(r.output_signals).some(s=>s.id==="out.sanitized")).length,"",col(b=>b.san),"var(--accent)"],
+    ["Identity refusals",recs.filter(isIdentity).length,"",col(b=>b.id),COLOR("BLOCK")],
+  ];
+  const vc=verified==null?"":verified.ok?"ALLOW":"BLOCK";
+  $("kpis").innerHTML=kp.map(([l,v,c,s,color,sub])=>`<div class="card kpi"><div class="v ${c}">${v}</div><div class="l">${esc(l)}${sub?` <span class="muted">· ${esc(sub)}</span>`:""}</div>${spark(s.length?s:[0,0],color)}</div>`).join("")+
+    `<div class="card kpi"><div class="v ${vc}">${verified==null?"–":verified.ok?"VALID":"TAMPERED"}</div><div class="l">Audit chain${verified?` · ${verified.records} records`:""}</div>
+     <svg viewBox="0 0 100 28" aria-hidden="true"><rect x="0" y="12" width="100" height="4" rx="2" fill="${verified==null?"var(--line)":verified.ok?"var(--allow)":"var(--block)"}"/></svg></div>`;
+  if(B.length){const H=150,W=640,bw=W/B.length,m=Math.max(1,...B.map(b=>b.ALLOW+b.MONITOR+b.STEP_UP+b.BLOCK));let s="";
+    B.forEach((b,i)=>{let y=H;for(const k of ["ALLOW","MONITOR","STEP_UP","BLOCK"]){const h=b[k]/m*(H-14);if(h>0){y-=h;s+=`<rect x="${(i*bw+1).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,bw-2).toFixed(1)}" height="${h.toFixed(1)}" fill="${COLOR(k)}"><title>${k}: ${b[k]}</title></rect>`;}}});
+    const f=d=>new Date(d).toISOString().slice(11,19);
+    $("mix").innerHTML=`<svg viewBox="0 0 ${W} ${H+16}" width="100%" role="img" aria-label="Decisions over time">${s}<text x="0" y="${H+13}" class="mutedt">${f(bk.t0)}</text><text x="${W}" y="${H+13}" text-anchor="end" class="mutedt">${f(bk.t1)} UTC</text></svg>`;}
+  const cnt={},fam={},tools={};
+  for(const r of recs){const d=dec(r);
+    for(const s of L(r.signals)){fam[s.family]=(fam[s.family]||0)+1; if(d==="BLOCK"||d==="STEP_UP") cnt[s.id]=(cnt[s.id]||0)+1;}
+    if(d==="BLOCK") tools[r.tool]=(tools[r.tool]||0)+1;}
+  $("toprules").innerHTML=bars(cnt,true)||"No blocks or step-ups yet.";
+  $("toptools").innerHTML=bars(tools)||"No blocks yet.";
+  $("families").innerHTML=bars(fam)||"No signals yet.";
+}
+// ------------------------------------------------------------------ agents & trust
+function gauge(v){ // semicircle 0..1 with quarantine and starting-trust ticks
+  const R=46,cx=60,cy=56,a=x=>Math.PI*(1-x),p=x=>[cx+R*Math.cos(a(x)),cy-R*Math.sin(a(x))];
+  const arc=(x0,x1,c,w)=>{const [x,y]=p(x0),[X,Y]=p(x1);return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} A${R} ${R} 0 0 1 ${X.toFixed(1)} ${Y.toFixed(1)}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;};
+  const c=v<TRUST_Q?COLOR("BLOCK"):v<0.6?COLOR("MONITOR"):COLOR("ALLOW");
+  const tick=(x,col)=>{const [x1,y1]=p(x),x2=cx+(R+9)*Math.cos(a(x)),y2=cy-(R+9)*Math.sin(a(x));return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="2"/>`;};
+  return `<svg viewBox="0 0 120 68" width="130" role="img" aria-label="trust ${pct(v)} of 100">${arc(0,1,"var(--line)",9)}${v>0.005?arc(0,Math.min(v,1),c,9):""}${tick(TRUST_Q,COLOR("BLOCK"))}${tick(TRUST_INIT,"var(--muted)")}
+    <text x="60" y="52" text-anchor="middle" style="font-size:18px;font-weight:650">${pct(v)}</text><text x="60" y="65" text-anchor="middle" class="mutedt">/100</text></svg>`;
+}
+function renderAgents(){
+  const names=Object.keys(agents).filter(a=>a!=="unverified").sort();
+  if(!names.length){$("agentsbox").innerHTML=`<div class="empty">No agent activity yet.</div>`;return;}
+  $("agentsbox").innerHTML=names.map(a=>{const A=agents[a], st=status&&status.trust&&status.trust[a];
+    const cur=st?st.score:(A.trust.length?A.trust[A.trust.length-1][1]:TRUST_INIT);
+    const hist=A.trust.map(x=>x[1]).slice(-80);
+    const stack=["ALLOW","MONITOR","STEP_UP","BLOCK"].map(k=>A.d[k]?`<i style="width:${A.d[k]/A.n*100}%;background:${COLOR(k)}" title="${k}: ${A.d[k]}"></i>`:"").join("");
+    const moves=A.moves.slice(-5).reverse().map(r=>{const d=r.trust_score-r.trust_before;
+      return `<div class="small"><a href="#" data-seq="${r.seq}">#${r.seq}</a> <span class="${dec(r)}">${ICON[dec(r)]} ${LABEL[dec(r)]}</span> <code>${esc(r.tool)}</code> <b class="${d<0?"BLOCK":"ALLOW"}">${d>0?"+":""}${pct(d)}</b></div>`;}).join("");
+    const H=40,W=180,sp=hist.length>1?hist.map((v,i)=>`${(i/(hist.length-1)*W).toFixed(1)},${(H-v*H).toFixed(1)}`).join(" "):"";
+    return `<div class="agent"><div style="display:flex;gap:12px;align-items:center">${gauge(cur)}
+      <div style="flex:1"><div style="font-weight:650;font-size:15px">${esc(a)}${cur<TRUST_Q?' <span class="pill bad">quarantined</span>':""}</div>
+      <div class="small muted">${A.n} calls${st?` · ${st.incidents} incidents`:""}</div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-label="trust history">
+        <line x1="0" x2="${W}" y1="${H-TRUST_Q*H}" y2="${H-TRUST_Q*H}" stroke="var(--block)" stroke-dasharray="3 3"/>
+        <line x1="0" x2="${W}" y1="${H-TRUST_INIT*H}" y2="${H-TRUST_INIT*H}" stroke="var(--muted)" stroke-dasharray="3 3"/>
+        ${sp?`<polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="${sp}"/>`:""}</svg></div></div>
+      <div class="stack" style="margin:8px 0">${stack}</div>
+      <div class="legend">${["ALLOW","MONITOR","STEP_UP","BLOCK"].map(k=>`<span class="${k}">${ICON[k]} ${A.d[k]}</span>`).join("")}</div>
+      <div style="margin-top:8px"><div class="small muted">Events that moved trust</div>${moves||'<div class="small muted">None.</div>'}</div></div>`;}).join("");
+}
+// ------------------------------------------------------------------ live feed
+function matches(r,isSys){
+  if(isSys) return $("f-sys").checked;
+  const q=$("f-q").value.toLowerCase();
+  if($("f-agent").value&&r.agent!==$("f-agent").value) return false;
+  if($("f-dec").value&&dec(r)!==$("f-dec").value) return false;
+  if($("f-class").value&&r.classification!==$("f-class").value) return false;
+  if($("f-run").value&&r.run_id!==$("f-run").value) return false;
+  if(q){const hay=(r.tool+" "+r.reason+" "+r.agent+" "+L(r.signals).map(s=>s.id).join(" ")+" "+L(r.policy_ids).join(" ")).toLowerCase();if(!hay.includes(q))return false;}
+  return true;
+}
+function sysText(r){const o={...r};for(const k of ["seq","ts","kind","schema","log_id","prev_hash","hash","sig"])delete o[k];return JSON.stringify(o).slice(0,300);}
+function rowHtml(r,isSys){
+  if(isSys) return `<td class="muted mono">${esc(String(r.ts).slice(11,19))}</td><td class="SYS" colspan="2">${esc(r.kind)}</td><td class="o SYS">${ICON.SYS} ${LABEL.SYS}</td><td></td><td></td><td class="small muted">${esc(sysText(r))}</td>`;
+  const o=dec(r), why=String(r.reason||"").split(". ").slice(1).join(". ")||r.reason||"within policy";
+  return `<td class="muted mono">${esc(String(r.ts).slice(11,19))}</td><td>${esc(r.agent)}</td><td><code>${esc(r.tool)}</code></td>
+    <td class="o ${o}">${ICON[o]} ${LABEL[o]}</td><td class="mono">${pct(r.risk_score)}</td><td class="mono">${pct(r.trust_score)}</td><td class="small">${esc(why)}</td>`;
+}
+function feedAdd(r,isSys){
+  if(!matches(r,isSys)) return;
+  const tr=document.createElement("tr"); tr.className="row d-"+(isSys?"SYS":dec(r));
+  tr.innerHTML=rowHtml(r,isSys); if(!isSys){tr.dataset.seq=r.seq; tr.onclick=()=>{selectRow(tr);openDrawer(r);};}
+  $("rows").prepend(tr); while($("rows").children.length>1500) $("rows").lastChild.remove();
+  $("fcount").textContent=`${$("rows").children.length} shown`;
+}
+function refilter(){$("rows").innerHTML="";
+  const all=[...recs.map(r=>[t(r),r,false]),...sys.map(r=>[Date.parse(r.ts)||0,r,true])].sort((a,b)=>a[0]-b[0]);
+  for(const [,r,s] of all.slice(-3000)) feedAdd(r,s);}
+function selectRow(tr){document.querySelectorAll("tr.row.sel").forEach(x=>x.classList.remove("sel"));tr.classList.add("sel");tr.scrollIntoView({block:"nearest"});}
+["f-agent","f-dec","f-class","f-run","f-sys"].forEach(id=>$(id).onchange=refilter);
+let qTimer=0; $("f-q").oninput=()=>{clearTimeout(qTimer);qTimer=setTimeout(refilter,150);};
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶ Resume":"⏸ Pause";
+  if(!paused){for(const r of pending)feedAdd(r,false);pending=[];}};
+// ------------------------------------------------------------------ decision drawer
+function openDrawer(r){
+  const o=dec(r), x=r.explanation||{}, ids=[...new Set(L(r.signals).map(s=>s.id))], rem=L(x.remediation);
+  const sigs=L(r.signals).slice().sort((a,b)=>(b.hard-a.hard)||(b.score-a.score)).map(s=>`<div class="sig">
+    <div>${ruleLink(s.id)} <span class="small muted">${esc(s.family)} · score ${(+s.score).toFixed(2)}${s.where?` · in <code>${esc(s.where)}</code>`:""}</span> ${s.hard?'<span class="hard">HARD</span>':""}</div>
+    <div style="margin-top:4px">${esc(s.detail)}</div>
+    ${s.evidence?`<div class="small muted" style="margin-top:3px">evidence: <code>${esc(s.evidence)}</code></div>`:""}
+    <div>${L(s.tags).map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div></div>`).join("");
+  const outs=L(r.output_signals).map(s=>`<div class="sig"><div>${ruleLink(s.id)} <span class="small muted">${esc(s.family||"")}</span></div><div>${esc(s.detail)}</div>
+    ${s.evidence?`<div class="small muted">removed / flagged: <code>${esc(s.evidence)}</code></div>`:""}</div>`).join("");
+  const list=(title,a)=>a.length?`<h2 style="margin-top:16px">${title}</h2><ul>${a.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:"";
+  $("dbody").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">Decision #${esc(r.seq)}</h2><button id="dclose">✕ Close</button></div>
+    <dl class="cardE2">
+      <dt>Agent</dt><dd><b>${esc(r.agent)}</b>${r.claimed_agent?` <span class="muted">(claimed ${esc(r.claimed_agent)})</span>`:""}</dd>
+      <dt>Action</dt><dd><code>${esc(r.tool)}</code> on <code>${esc(r.resource||"–")}</code> <span class="muted">(${esc(r.action||"")}, ${esc(r.classification||"unclassified")})</span></dd>
+      <dt>Trust</dt><dd>${pct(r.trust_score)}/100${r.trust_before!=null?` <span class="muted">(was ${pct(r.trust_before)})</span>`:""}</dd>
+      <dt>Risk</dt><dd>${pct(r.risk_score)}/100</dd>
+      <dt>Decision</dt><dd class="o ${o}" style="font-size:14px">${ICON[o]} ${LABEL[o]}${r.approved!=null?` <span class="muted">· approver ${r.approved?"approved":"denied"}</span>`:""} <span class="muted">· executed: ${esc(r.executed)}</span></dd>
+      <dt>Reason</dt><dd>${esc(x.summary||r.reason)} <div class="small muted">policy: ${esc(L(r.policy_ids).join(", ")||"–")}${ids.length?" · rules: ":""}${ids.map(ruleLink).join(", ")}</div></dd>
+      <dt>Recommended remediation</dt><dd>${rem.length?esc(rem[0]):"–"}</dd>
+    </dl>
+    ${sigs?`<h2 style="margin-top:16px">Signals (${L(r.signals).length})</h2>${sigs}`:""}
+    ${outs?`<h2 style="margin-top:16px">Tool output handling</h2>${outs}`:""}
+    ${list("Further remediation",rem.slice(1))}${list("Policy",L(x.policy))}
+    <h2 style="margin-top:16px">Arguments (redacted)</h2><pre class="mono" style="white-space:pre-wrap;background:var(--panel2);padding:10px;border-radius:8px;border:1px solid var(--line)">${esc(JSON.stringify(r.args,null,2))}</pre>
+    <h2 style="margin-top:16px">Audit record</h2><div class="small mono" style="word-break:break-all">
+      seq ${esc(r.seq)} · ${esc(r.ts)} · run ${esc(r.run_id||"–")}<br>log ${esc(r.log_id)}<br>prev ${esc(r.prev_hash)}<br>hash ${esc(r.hash)}<br>sig ${esc(r.sig)}</div>
+    ${r.run_id?`<p><button id="dflow">Show this run's data flow</button></p>`:""}`;
+  $("drawer").classList.add("on"); $("dclose").onclick=closeDrawer;
+  if(r.run_id) $("dflow").onclick=()=>{closeDrawer();show("flow");$("runsel").value=r.run_id;renderFlow();};
+}
+function closeDrawer(){$("drawer").classList.remove("on");}
+// ------------------------------------------------------------------ run view and data flow
+// An edge joins a stopped (or monitored) call to the latest earlier call of a tool that one of its signals names as the
+// source of a value ("came from untrusted content returned by 'list_invoices'").
+const TOOL_REF=/'([a-z][a-z0-9_]{2,})'/g;
+function edgesFor(R){
+  const E=[], calls=R.calls;
+  calls.forEach((c,i)=>{ if(dec(c)==="ALLOW") return;
+    const seen=new Set();
+    for(const s of L(c.signals)) for(const m of String(s.detail).matchAll(TOOL_REF)){
+      for(let j=i-1;j>=0;j--) if(calls[j].tool===m[1]){ if(!seen.has(j)){seen.add(j);E.push({from:j,to:i,rule:s.id,ev:s.evidence||""});} break; } } });
+  return E;
+}
+function renderRunSelect(){
+  const s=$("runsel"), cur=s.value, list=[...runs.values()].sort((a,b)=>b.first-a.first).slice(0,300);
+  s.innerHTML=list.map(R=>`<option value="${esc(R.id)}">${esc(R.id.slice(0,8))} · ${R.calls.length} calls · ${R.block} blocked · ${esc([...new Set(R.calls.map(c=>c.agent))].join(", "))}</option>`).join("");
+  if(cur&&runs.has(cur)) s.value=cur; else { const b=list.find(R=>R.block&&edgesFor(R).length)||list.find(R=>R.block); if(b) s.value=b.id; }
+}
+function renderFlow(){
+  const R=runs.get($("runsel").value);
+  if(!R){$("flowbox").innerHTML=`<div class="empty">No runs yet.</div>`;$("flowlist").innerHTML="";return;}
+  const calls=R.calls, lanes=[...new Set(calls.map(c=>c.agent))], E=edgesFor(R);
+  const src=new Set(E.map(e=>e.from)), LW=110, CW=150, LH=110, W=LW+calls.length*CW+30, H=lanes.length*LH+20;
+  const X=i=>LW+i*CW+CW/2, Y=c=>20+lanes.indexOf(c.agent)*LH+LH/2+10;
+  let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--block)"/></marker></defs>`;
+  lanes.forEach((a,k)=>{const y=k*LH+10;s+=`<rect x="0" y="${y}" width="${W}" height="${LH}" fill="${k%2?"transparent":"color-mix(in srgb,var(--line) 25%,transparent)"}"/><text x="10" y="${y+LH/2+14}" style="font-weight:650">${esc(a)}</text>`;});
+  E.forEach(e=>{const a=calls[e.from],b=calls[e.to],x1=X(e.from),y1=Y(a),x2=X(e.to),y2=Y(b),mx=(x1+x2)/2,my=Math.min(y1,y2)-44;
+    s+=`<path d="M${x1} ${y1-14} Q${mx} ${my} ${x2} ${y2-16}" fill="none" stroke="var(--block)" stroke-width="1.6" marker-end="url(#ar)" opacity=".85"/>
+      <text x="${mx}" y="${my+14}" text-anchor="middle" class="mutedt">${esc(e.rule)}</text>`;});
+  const injected=c=>L(c.output_signals).some(s=>/^(inj\.|out\.sanitized)/.test(s.id));
+  calls.forEach((c,i)=>{const o=dec(c),x=X(i),y=Y(c),u=src.has(i)||injected(c);
+    s+=`<g class="node" data-i="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="14" fill="${COLOR(o)}" stroke="${u?"var(--block)":"var(--panel)"}" stroke-width="${u?3:2}" ${u?'stroke-dasharray="4 2"':""}><title>#${c.seq} ${esc(c.tool)} · ${LABEL[o]}</title></circle>
+      <text x="${x}" y="${y+4}" text-anchor="middle" style="fill:#fff;font-weight:700">${ICON[o]}</text>
+      <text x="${x}" y="${y+30}" text-anchor="middle">${esc(c.tool.length>20?c.tool.slice(0,19)+"…":c.tool)}</text>
+      ${injected(c)?`<text x="${x}" y="${y+44}" text-anchor="middle" style="fill:var(--block)">injected content</text>`:""}</g>`;});
+  $("flowbox").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Run data flow">${s}</svg>`;
+  $("flowbox").querySelectorAll(".node").forEach(g=>g.onclick=()=>openDrawer(calls[+g.dataset.i]));
+  $("flowlist").innerHTML=E.length?`<h2>Flows into stopped calls</h2>`+E.map(e=>{const f=calls[e.from],g=calls[e.to];
+      return `<div class="small" style="margin:4px 0"><code>${esc(f.tool)}</code> <span class="muted">#${f.seq}</span> → ${e.ev?`<code>${esc(e.ev)}</code> → `:""}<code>${esc(g.tool)}</code> <span class="muted">#${g.seq}</span> <span class="${dec(g)}">${ICON[dec(g)]} ${LABEL[dec(g)]}</span> · ${ruleLink(e.rule)}</div>`;}).join("")
+    :`<div class="small muted">No tainted flows in this run: no stopped call used a value from another call's output${calls.some(c=>dec(c)==="BLOCK")?" (the blocks here come from least privilege or policy: open one for its reason)":""}.</div>`;
+}
+$("runsel").onchange=renderFlow;
+// ------------------------------------------------------------------ integrity
+async function verify(){
+  try{const v=await (await fetch("dashboard/verify",{method:"POST"})).json(); verified=v;
+    $("chain").textContent=v.ok?`audit: VALID · ${v.records}`:`audit: TAMPERED · ${L(v.findings).length}`; $("chain").className="pill "+(v.ok?"ok":"bad");
+    $("tamper").classList.toggle("on",!v.ok);
+    $("integ").classList.remove("muted");
+    $("integ").innerHTML=`<div class="o ${v.ok?"ALLOW":"BLOCK"}" style="font-size:20px">${v.ok?"✓ VALID":"⛔ TAMPERED"}</div>
+      <div class="small">${esc(v.records)} records · last seq ${esc(v.last_seq)} · checked ${new Date().toLocaleTimeString()}</div>
+      <div class="small mono" style="margin-top:6px;word-break:break-all">key ${esc(v.key_fingerprint||"–")}<br>head ${v.head?`seq ${esc(v.head.seq)} · ${esc(String(v.head.hash).slice(0,32))}…`:"–"}</div>
+      ${L(v.findings).map(f=>`<div class="BLOCK small">${esc(f.kind)} at line ${esc(f.line)}: ${esc(f.detail)}</div>`).join("")}`;
+  }catch(e){$("chain").textContent="audit: unavailable";$("chain").className="pill";}
+  dirty=true;
+}
+$("verify").onclick=verify;
+function download(name,lines){const b=new Blob([lines.join("\n")+"\n"],{type:"application/x-ndjson"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+const ecs=r=>({"@timestamp":r.ts,"event":{"kind":"event","category":["intrusion_detection"],"type":[dec(r)==="BLOCK"?"denied":"allowed"],"action":r.tool,
+  "outcome":r.executed?"success":"failure","risk_score":Math.round((+r.risk_score||0)*100),"sequence":r.seq},"user":{"name":r.agent},
+  "rule":{"id":L(r.signals).map(s=>s.id),"ruleset":L(r.policy_ids)},"message":r.reason,
+  "threat":{"technique":{"id":[...new Set(L(r.signals).flatMap(s=>L(s.tags)))]}},
+  "aegis":{"decision":r.decision,"resource":r.resource,"classification":r.classification,"run_id":r.run_id,"trust":r.trust_score,"hash":r.hash,"prev_hash":r.prev_hash}});
+$("exp-raw").onclick=()=>download("aegis-audit.ndjson",recs.map(r=>JSON.stringify(r)));
+$("exp-ecs").onclick=()=>download("aegis-audit.ecs.ndjson",recs.map(r=>JSON.stringify(ecs(r))));
+function renderSecurity(){
+  const ev=sys.filter(r=>SECURITY.has(r.kind)).slice(-100).reverse();
+  $("secev").innerHTML=ev.length?ev.map(r=>`<div class="small"><span class="mono muted">${esc(String(r.ts).slice(11,19))}</span> <b class="BLOCK">${esc(r.kind)}</b> ${esc(sysText(r))}</div>`).join(""):"None.";
+  $("secev").classList.toggle("muted",!ev.length);
+}
+// ------------------------------------------------------------------ policy
+function renderPolicy(){
+  const starts=sys.filter(r=>r.kind==="broker_start"||r.kind==="sentinel_start");
+  $("polcur").classList.remove("muted");
+  $("polcur").innerHTML=`<div style="font-size:18px;font-weight:650" class="mono">${esc(policyVersion)}</div>
+    <div class="small muted">${starts.length?`loaded at start ${esc(String(starts[starts.length-1].ts).slice(0,19))}Z`:""}</div>
+    <p class="small muted">Edit the policy file or POST it to <code>/admin/policy</code>: it is validated, applied atomically on the next call, and recorded here.
+    Check a draft first with <code>aegis policy check FILE --against LIVE</code>.</p>`;
+  const ch=sys.filter(r=>r.kind==="policy_change").slice().reverse();
+  const chips=(d,k,c)=>L(d&&d[k]).map(x=>`<span class="tag" style="color:${c}">${esc(x)}</span>`).join("");
+  $("polhist").innerHTML=ch.length?ch.map(r=>{const d=r.diff||{};
+    return `<div style="margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)"><span class="mono muted">${esc(String(r.ts).slice(11,19))}</span>
+      <b class="mono">${esc(r.from)} → ${esc(r.to)}</b> <span class="small muted">${L(r.agents).length} agents · ${esc(r.tools)} tools</span>
+      <div>${chips(d,"agents_added","var(--allow)")}${chips(d,"tools_added","var(--allow)")}${chips(d,"agents_changed","var(--monitor)")}${chips(d,"tools_changed","var(--monitor)")}${chips(d,"settings_changed","var(--monitor)")}${chips(d,"agents_removed","var(--block)")}${chips(d,"tools_removed","var(--block)")}</div>
+      ${Object.keys(d).length?`<div class="small muted">green added · amber changed · red removed</div>`:""}</div>`;}).join(""):"No reloads since start.";
+  $("polhist").classList.toggle("muted",!ch.length);
+  const rej=sys.filter(r=>r.kind==="policy_rejected"||r.kind==="admin_denied").slice().reverse();
+  $("polrej").innerHTML=rej.length?rej.map(r=>`<div class="small"><span class="mono muted">${esc(String(r.ts).slice(11,19))}</span> <b class="BLOCK">${esc(r.kind)}</b> ${esc(r.error||r.endpoint||"")}</div>`).join(""):"None.";
+  $("polrej").classList.toggle("muted",!rej.length);
+}
+// ------------------------------------------------------------------ tabs, theme, keys, render loop
+function show(v){view=v;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));dirty=true;
+  if(v==="flow"){renderRunSelect();renderFlow();}}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+$("theme").onclick=()=>{const n=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=n;try{localStorage.setItem("aegis-theme",n)}catch(_){}};
+try{document.documentElement.dataset.theme=localStorage.getItem("aegis-theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");}catch(_){}
+document.addEventListener("click",e=>{const a=e.target.closest("a[data-seq]");if(a){e.preventDefault();const r=bySeq.get(+a.dataset.seq);if(r)openDrawer(r);}});
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,select,textarea")) return;
+  if(e.key==="Escape") return closeDrawer();
+  if(view!=="feed") return;
+  const rows=[...$("rows").querySelectorAll("tr.row[data-seq]")]; if(!rows.length) return;
+  let i=rows.findIndex(r=>r.classList.contains("sel"));
+  if(e.key==="j"||e.key==="ArrowDown"){i=Math.min(rows.length-1,i+1);selectRow(rows[i]);e.preventDefault();}
+  else if(e.key==="k"||e.key==="ArrowUp"){i=Math.max(0,i-1);selectRow(rows[i]);e.preventDefault();}
+  else if(e.key==="Enter"&&i>=0){const r=bySeq.get(+rows[i].dataset.seq);if(r)openDrawer(r);}
+});
+setInterval(()=>{ if(!dirty) return; dirty=false;
+  if(view==="overview") renderOverview(); else if(view==="agents") renderAgents();
+  else if(view==="integrity") renderSecurity(); else if(view==="policy") renderPolicy();
+  else if(view==="flow"&&$("runsel").options.length!==Math.min(runs.size,300)){renderRunSelect(); if(!$("flowbox").querySelector("svg")) renderFlow();}
+},500);
+setInterval(verify,5000);
+setInterval(async()=>{try{status=await (await fetch("admin/status")).json();if(view==="agents")dirty=true;}catch(_){}},5000);
+function connect(){const es=new EventSource("events");
+  es.onopen=()=>{$("conn").textContent="● live";$("conn").className="pill ok";};
+  es.onmessage=m=>{try{onRec(JSON.parse(m.data))}catch(_){}};
+  es.onerror=()=>{$("conn").textContent="reconnecting…";$("conn").className="pill";};}
+connect(); verify();
+</script>
+</body>
+</html>
